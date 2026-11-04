@@ -1,17 +1,17 @@
 diff --git a/src/GlassDecoration.cpp b/src/GlassDecoration.cpp
-index 434fdff..95091d9 100644
+index d80b5ea..3dd3ad1 100644
 --- a/src/GlassDecoration.cpp
 +++ b/src/GlassDecoration.cpp
-@@ -180,7 +180,7 @@ CGlassDecoration::EEnabledResolution CGlassDecoration::resolveEnabled() const {
+@@ -181,7 +181,7 @@ CGlassDecoration::EEnabledResolution CGlassDecoration::resolveEnabled() const {
          // Nothing behind an opaque window is visible, unless the window
          // self-samples: then the glass shows the window's own content, which
          // does change, so the opaque-skip must yield to it.
--        if (skipOpaque && window && window->opaque()) {
-+        if (window && window->opaque() && (skipOpaque || WindowGeometry::rimWidth(window) == 0.0f)) {
+-        if (skipOpaque && window && window->presentation().opaque()) {
++        if (window && window->presentation().opaque() && (skipOpaque || WindowGeometry::rimWidth(window) == 0.0f)) {
              const bool         isDark = resolveThemeIsDark();
              const std::string  preset = resolvePresetName();
              const SResolveContext ctx = {preset, isDark, config, g_pGlobalState->customPresets};
-@@ -487,7 +487,7 @@ void CGlassDecoration::renderPass(PHLMONITOR monitor, const float& alpha, bool x
+@@ -499,7 +499,7 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
      if (!source)
          return;
  
@@ -20,28 +20,28 @@ index 434fdff..95091d9 100644
      if (!optBox)
          return;
  
-@@ -511,7 +511,7 @@ void CGlassDecoration::renderPass(PHLMONITOR monitor, const float& alpha, bool x
+@@ -522,7 +522,7 @@ void CGlassDecoration::renderPass(Render::CRenderContext& ctx, PHLMONITOR monito
      // Hyprland renders internal-fullscreen windows unrounded (dontRound), we need to
      // match, or the glass would show rounded gaps at the screen corners
      const bool fsUnrounded = Fullscreen::controller()->getFullscreenModes(window).internal == Fullscreen::FSMODE_FULLSCREEN;
--    float cornerRadius  = fsUnrounded ? 0.0f : window->rounding() * monitorScale;
-+    float cornerRadius  = fsUnrounded ? 0.0f : (window->rounding() + WindowGeometry::rimWidth(window)) * monitorScale;
-     float roundingPower = window->roundingPower();
+-    float cornerRadius  = fsUnrounded ? 0.0f : window->presentation().rounding() * monitorScale;
++    float cornerRadius  = fsUnrounded ? 0.0f : (window->presentation().rounding() + WindowGeometry::rimWidth(window)) * monitorScale;
+     float roundingPower = window->presentation().roundingPower();
  
      // Resolved here, not inside the cache branch below, so it stays fresh on a
 diff --git a/src/GlassLayerSurface.cpp b/src/GlassLayerSurface.cpp
-index 79bbb9c..288f9f1 100644
+index 7733408..07abae5 100644
 --- a/src/GlassLayerSurface.cpp
 +++ b/src/GlassLayerSurface.cpp
-@@ -622,6 +622,39 @@ void CGlassLayerSurface::compositeAndRestore(PHLMONITOR monitor, float alpha, EM
-         .uvScale   = {transformBox.w / monitorWidth, transformBox.h / monitorHeight},
+@@ -667,6 +667,41 @@ void CGlassLayerSurface::compositeAndRestore(Render::CRenderContext& ctx, PHLMON
+         .uvScale   = {box.w / monitorWidth, box.h / monitorHeight},
      };
  
 +    // An attached panel and its bar share an interior join, not two glass rims.
 +    const bool isBar = layerSurface->m_namespace.starts_with("noctalia-bar-");
 +    const bool isAttachedPanel = layerSurface->m_namespace == "noctalia-attached-panel";
 +    if (isBar || isAttachedPanel) {
-+        auto ownRegion = transformedBlurRegion(monitor, rawBox);
++        auto ownRegion = transformedBlurRegion(monitor, box);
 +        if (!ownRegion.empty()) {
 +            const auto own = ownRegion.getExtents();
 +            for (const auto& [key, glass] : g_pGlobalState->layerSurfaces) {
@@ -63,30 +63,32 @@ index 79bbb9c..288f9f1 100644
 +                const float overlap = std::min(bar.x + bar.width, panel.x + panel.width) - std::max(bar.x, panel.x);
 +                if (overlap <= 0 || std::abs(panel.y - (bar.y + bar.height)) > 3.0 * monitor->m_scale)
 +                    continue;
-+                maskInfo.joinedRect = {static_cast<float>(adjacent.x - transformBox.x),
-+                                       static_cast<float>(adjacent.y - transformBox.y),
++                maskInfo.joinedRect = {static_cast<float>(adjacent.x - box.x),
++                                       static_cast<float>(adjacent.y - box.y),
 +                                       static_cast<float>(adjacent.width), static_cast<float>(adjacent.height)};
 +                break;
 +            }
 +        }
 +    }
-     float contourThreshold = 0.0f; // mask_threshold as configured, the key of a contour field
- 
++    float contourThreshold = 0.0f; // mask_threshold as configured, the key of a contour field
++
      switch (maskSource) {
+         case EMaskSource::CONTOUR: // cuts like the alpha mask: the field only shapes the edge
+         case EMaskSource::ALPHA_THRESHOLD: {
 diff --git a/src/GlassPassElement.cpp b/src/GlassPassElement.cpp
-index 519591a..787ceff 100644
+index 3d72a01..f784465 100644
 --- a/src/GlassPassElement.cpp
 +++ b/src/GlassPassElement.cpp
-@@ -41,7 +41,7 @@ std::optional<CBox> CGlassPassElement::paddedLogicalBox() const {
+@@ -41,7 +41,7 @@ std::optional<CBox> CGlassPassElement::paddedLogicalBox(Render::CRenderContext&
          return std::nullopt;
  
-     const auto monitor = g_pHyprRenderer->m_renderData.pMonitor.lock();
+     const auto monitor = ctx.m_data.pMonitor.lock();
 -    auto box = WindowGeometry::computeWindowBox(window, monitor);
 +    auto box = WindowGeometry::computeGlassBox(window, monitor);
      if (!box)
          return std::nullopt;
  
-@@ -81,7 +81,7 @@ bool CGlassPassElement::needsLiveBlur() {
+@@ -81,7 +81,7 @@ bool CGlassPassElement::needsLiveBlur(Render::CRenderContext& ctx) {
      if (!monitor || !window)
          return false;
  
@@ -96,26 +98,26 @@ index 519591a..787ceff 100644
          return false;
  
 diff --git a/src/GlassRenderer.cpp b/src/GlassRenderer.cpp
-index 250cfa5..eafa1e8 100644
+index 4d7ac05..f23dc6d 100644
 --- a/src/GlassRenderer.cpp
 +++ b/src/GlassRenderer.cpp
-@@ -545,9 +545,15 @@ void applyGlassEffect(SP<Render::IFramebuffer> sampleFramebuffer, SP<Render::IFr
+@@ -512,9 +512,15 @@ void applyGlassEffect(Render::CRenderContext& ctx,
      // Layers only: bind the temp FBO texture (rendered surface) on texture unit 1.
      // The shader samples it to mask glass to visible content and composite surface on top.
      // Windows pass mask=nullptr so this block is skipped.
 +    GLint maskMinFilter = GL_NEAREST, maskMagFilter = GL_NEAREST;
      if (mask && mask->textureId != 0) {
-         glActiveTexture(GL_TEXTURE1);
+         g_pHyprOpenGL->setActiveTexture(GL_TEXTURE1);
          glBindTexture(mask->target, mask->textureId);
 +        glGetTexParameteriv(mask->target, GL_TEXTURE_MIN_FILTER, &maskMinFilter);
 +        glGetTexParameteriv(mask->target, GL_TEXTURE_MAG_FILTER, &maskMagFilter);
 +        // Contour searches need subpixel alpha, not nearest-texel steps.
 +        glTexParameteri(mask->target, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 +        glTexParameteri(mask->target, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-         glActiveTexture(GL_TEXTURE0);
+         g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
      }
  
-@@ -689,6 +695,7 @@ void applyGlassEffect(SP<Render::IFramebuffer> sampleFramebuffer, SP<Render::IFr
+@@ -656,6 +662,7 @@ void applyGlassEffect(Render::CRenderContext& ctx,
      // the monitor-sized temp FBO. Windows use useMask=0 (no masking).
      if (mask && mask->textureId != 0) {
          glUniform1i(uniforms.useMask, 1);
@@ -123,7 +125,7 @@ index 250cfa5..eafa1e8 100644
          glUniform1i(uniforms.maskTex, 1);
          glUniform2f(uniforms.maskUVOffset,
              static_cast<float>(mask->uvOffset.x),
-@@ -709,6 +716,7 @@ void applyGlassEffect(SP<Render::IFramebuffer> sampleFramebuffer, SP<Render::IFr
+@@ -676,6 +683,7 @@ void applyGlassEffect(Render::CRenderContext& ctx,
              static_cast<float>(mask->sampleUVScale.x), static_cast<float>(mask->sampleUVScale.y));
      } else {
          glUniform1i(uniforms.useMask, 0);
@@ -131,22 +133,22 @@ index 250cfa5..eafa1e8 100644
          glUniform1f(uniforms.maskAlphaThreshold, 0.001f);
          glUniform1f(uniforms.maskCoverage, 0.0f);
          glUniform1i(uniforms.maskMode, 0);
-@@ -733,6 +741,13 @@ void applyGlassEffect(SP<Render::IFramebuffer> sampleFramebuffer, SP<Render::IFr
-     g_pHyprOpenGL->scissor(damageExtents.w > 0 && damageExtents.h > 0 ? damageExtents : rawBox);
+@@ -700,6 +708,13 @@ void applyGlassEffect(Render::CRenderContext& ctx,
+     g_pHyprOpenGL->scissor(ctx, damageExtents.w > 0 && damageExtents.h > 0 ? damageExtents : box, ctx.m_data.transformDamage);
      glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-     g_pHyprOpenGL->scissor(nullptr);
+     g_pHyprOpenGL->scissor(ctx, nullptr);
 +    if (mask && mask->textureId != 0) {
-+        glActiveTexture(GL_TEXTURE1);
++        g_pHyprOpenGL->setActiveTexture(GL_TEXTURE1);
 +        glBindTexture(mask->target, mask->textureId);
 +        glTexParameteri(mask->target, GL_TEXTURE_MIN_FILTER, maskMinFilter);
 +        glTexParameteri(mask->target, GL_TEXTURE_MAG_FILTER, maskMagFilter);
-+        glActiveTexture(GL_TEXTURE0);
++        g_pHyprOpenGL->setActiveTexture(GL_TEXTURE0);
 +    }
  }
  
  } // namespace GlassRenderer
 diff --git a/src/GlassRenderer.hpp b/src/GlassRenderer.hpp
-index c4f098d..ebff6c3 100644
+index 3f7b8aa..ff06e2d 100644
 --- a/src/GlassRenderer.hpp
 +++ b/src/GlassRenderer.hpp
 @@ -101,6 +101,7 @@ struct SMaskInfo {
@@ -519,13 +521,13 @@ index 5f4a0ab..69ad31c 100644
          // Hyprland's compositor expects premultiplied alpha (blend GL_ONE, GL_ONE_MINUS_SRC_ALPHA).
          fragColor = vec4(compRGB * compA, compA);
 diff --git a/src/WindowGeometry.hpp b/src/WindowGeometry.hpp
-index 581e72d..ee90fea 100644
+index d0d3927..5d4e8a5 100644
 --- a/src/WindowGeometry.hpp
 +++ b/src/WindowGeometry.hpp
-@@ -1,12 +1,21 @@
- #pragma once
+@@ -2,15 +2,21 @@
  
- #include <hyprland/src/desktop/view/Window.hpp>
+ #include <hyprland/src/desktop/view/window/Window.hpp>
+ #include <hyprland/src/desktop/view/window/WindowPresentation.hpp>
 +#include <hyprland/src/desktop/rule/windowRule/WindowRuleApplicator.hpp>
 +#include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
  #include <hyprland/src/render/OpenGL.hpp>
@@ -534,6 +536,9 @@ index 581e72d..ee90fea 100644
  
  namespace WindowGeometry {
  
+-// Monitor-local physical pixels in render space, which is also the work
+-// buffer's pixel space: Hyprland draws the whole pass unrotated, so a rotated
+-// or flipped monitor needs no conversion before sampling or drawing.
 +[[nodiscard]] inline float rimWidth(PHLWINDOW window) {
 +    if (!window || !window->m_ruleApplicator || !window->m_ruleApplicator->decorate().valueOrDefault() ||
 +        Fullscreen::controller()->getFullscreenModes(window).internal != Fullscreen::FSMODE_NONE)
@@ -544,7 +549,7 @@ index 581e72d..ee90fea 100644
  [[nodiscard]] inline std::optional<CBox> computeWindowBox(PHLWINDOW window, PHLMONITOR monitor) {
      if (!window || !monitor)
          return std::nullopt;
-@@ -24,6 +33,13 @@ namespace WindowGeometry {
+@@ -28,6 +34,13 @@ namespace WindowGeometry {
      return box;
  }
  
@@ -558,7 +563,7 @@ index 581e72d..ee90fea 100644
  // Global-logical box (no monitor translate, no scale) — layout coordinates,
  // not the monitor-local physical pixels computeWindowBox() returns. Shared by
  // CGlassDecoration::damageEntire() (paddingPx = GlassRenderer::SAMPLE_PADDING_PX)
-@@ -44,7 +60,7 @@ namespace WindowGeometry {
+@@ -48,7 +61,7 @@ namespace WindowGeometry {
  
      const auto monitor = window->m_monitor.lock();
      const float scale = monitor ? monitor->m_scale : 1.0f;
