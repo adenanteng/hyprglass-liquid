@@ -7,7 +7,7 @@
 Refraction, soft highlights, and continuous panel contours — while opaque application content stays opaque.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
-[![Hyprland: tested 0.56.2](https://img.shields.io/badge/Hyprland-tested%200.56.2-58c4dc)](#compatibility)
+[![Hyprland: tested 0.57.0](https://img.shields.io/badge/Hyprland-tested%200.57.0-58c4dc)](#compatibility)
 [![Noctalia: tested 5.2.1](https://img.shields.io/badge/Noctalia-tested%205.2.1-b99aff)](#compatibility)
 [![Status: experimental](https://img.shields.io/badge/status-experimental-e5b567)](#known-limitations)
 
@@ -17,9 +17,9 @@ Refraction, soft highlights, and continuous panel contours — while opaque appl
 
 ---
 
-This is a desktop-focused modification of [HyprGlass](https://github.com/hyprnux/hyprglass), based on its **v0.11.0** source from the stable `hyprland-0.56` branch. It refines the glass treatment around application windows and Noctalia surfaces, with particular attention to the junction between a top bar and its attached dropdown.
+This is a desktop-focused modification of [HyprGlass](https://github.com/hyprnux/hyprglass), based on its **v1.1.1** source from the stable `hyprland-0.57` branch. It refines the glass treatment around application windows and Noctalia surfaces, with particular attention to the junction between a top bar and its attached dropdown.
 
-The `liquid-glass` branch contains this modification and retains the upstream **v0.11.0** commit history (`7fc328064c63d9fbaaac8d8204eadf85dcdeae19`). The fork's `main` branch follows upstream and does not contain these customizations. Clone `liquid-glass` explicitly until it is selected as the repository's default branch.
+The `liquid-glass` branch contains this modification and retains the upstream history through `dc00c628623e5e504b363e26dd489ee766d2fa12` (stable `hyprland-0.57`). The fork's `main` branch follows upstream and does not contain these customizations. Clone `liquid-glass` explicitly until it is selected as the repository's default branch.
 
 The visual direction is inspired by Liquid Glass. This project is independent of Apple and does not reproduce the macOS renderer.
 
@@ -48,9 +48,9 @@ The following describes the configuration tested during development, not a suppo
 | Component | Tested version / setup |
 | --- | --- |
 | Operating system | Manjaro Linux |
-| Hyprland | **0.56.2** |
-| HyprGlass source baseline | **v0.11.0** |
-| Local plugin version string | `0.11.0-optical-rim` |
+| Hyprland | **0.57.0** |
+| HyprGlass source baseline | **v1.1.1** |
+| Local plugin version string | `1.1.1-optical-rim` |
 | Noctalia | **5.2.1**, native shell |
 | Configuration format | Hyprland Lua |
 | Attached-panel layout | Top bar with an attached dropdown |
@@ -87,7 +87,7 @@ hyprctl version
 pkg-config --modversion hyprland
 
 make clean
-make -j2 HYPRGLASS_VERSION=0.11.0-optical-rim
+make -j2 HYPRGLASS_VERSION=1.1.1-optical-rim
 ```
 
 The output is `hyprglass.so`. Confirm that the installed headers target the running compositor before proceeding. Version labels alone do not prove that every ABI dependency matches.
@@ -163,7 +163,7 @@ hyprctl configerrors
 Expected plugin status:
 
 ```text
-hyprglass 0.11.0-optical-rim: active
+hyprglass 1.1.1-optical-rim: active
   version check: match
   shaders: ready
 ```
@@ -211,17 +211,17 @@ dofile(config_root .. "/hypr/hyprglass-local.lua")
 
 Replace existing glass presets and conflicting Noctalia layer rules rather than stacking duplicate definitions. The native-blur snippet disables global compositor blur, so other applications that rely on it will also lose that built-in blur.
 
-The configuration enables the exterior window rim only for `0.11.0-optical-rim`. With the stock plugin, it restores a conventional border and skips opaque windows. Whole-window opacity is not reduced by these snippets.
+The configuration enables the exterior window rim only for `1.1.1-optical-rim`. With the stock plugin, it restores a conventional border and skips opaque windows. Whole-window opacity is not reduced by these snippets.
 
 ### Optical balance
 
 Noctalia surfaces use backdrop-tinted bevel lighting, a linear light-facing response, Fresnel rim light, and a specular highlight. Layer lighting follows the actual alpha contour and is composited after the shell fill, so the fill cannot hide it. Shell bevel lighting covers a four-logical-pixel band to match the visible application-window rim, while its broader refractive shoulder stays intact. Fresnel and specular lighting cover that same strip, fading over its inner pixel rather than decaying inside a subpixel outer glint. The outer four logical pixels expose the refracted glass beneath the shell fill, matching the visible exterior strip around application windows. A one-pixel transition blends the inner edge into the fill; alpha coverage is preserved and no second outline is added. No inset dark band is added. On bright backdrops, masked shell rims gradually use a restrained, backdrop-colored edge and reduce additive highlights to avoid washed-out white outlines. Dark backdrops keep the existing lighting; application-window rendering is unaffected.
 
-Panels use blur strength `0.65` with one iteration, refraction strength `1.35`, lens distortion `0.24`, and bevel size `3.5` for the refractive shoulder. Panel and dock edge lighting uses bevel strength `0.40`, backdrop tint `1.0`, Fresnel strength `0.45`, and specular strength `0.60`, matching the window preset. The `liquid-dock` preset retains a smaller shoulder size of `2.5` and refraction strength `1.2`.
+Panels use blur strength `0.85` with one iteration, refraction strength `1.35`, lens distortion `0.24`, and bevel size `3.5` for the refractive shoulder. Panel and dock edge lighting uses bevel strength `0.40`, backdrop tint `1.0`, Fresnel strength `0.45`, and specular strength `0.60`, matching the window preset. The `liquid-dock` preset retains a smaller shoulder size of `2.5` and refraction strength `1.2`.
 
 The shell's body lens uses monitor coordinates and a common pixel scale across layers. Bar, dropdown, and dock therefore sample one continuous lens field, rather than restarting a rectangular lens inside each component. This also keeps the effect visible on shallow bars and docks. It changes the sampled backdrop, not the panel outline or foreground text.
 
-The application-window preset uses blur strength `0.40`, edge thickness `0.028`, refraction strength `1.25`, edge-normal flow, refraction spread `0.25`, and lens distortion `0.24`. This makes the refracted background more visible through applications that already support transparency. Client content opacity is unchanged; opaque applications continue to cover the interior effect. The window bevel is thinner and has no added bevel shadow.
+The application-window preset uses blur strength `0.60`, edge thickness `0.028`, refraction strength `1.25`, edge-normal flow, refraction spread `0.25`, and lens distortion `0.24`. This makes the refracted background more visible through applications that already support transparency. Client content opacity is unchanged; opaque applications continue to cover the interior effect. The window bevel is thinner and has no added bevel shadow.
 
 A soft, backdrop-tinted central reflection adds up to a few percent of light, controlled by specular strength. It fades before the rim and is composited behind client content, so opaque surfaces remain unchanged.
 
@@ -402,13 +402,15 @@ hyprctl configerrors
 hyprctl getoption decoration:blur:enabled
 ```
 
+The v1.1.1 port was built against the installed Hyprland 0.57.0 headers and loaded into that compositor on 2026-11-04. The running plugin reported a matching version check, ready shaders, and windows/layers enabled, with no Hyprland configuration errors. All 16 glass shader variants and five auxiliary shaders compiled; the offscreen relief fixture retained 1,482 lit pixels and zero added shadow pixels. This port preserves the previous profile's 0.60 application blur and 0.85 shell blur. A fresh login/reboot and visual comparison across all monitors remain unverified.
+
 The v0.11.0 port was built against Hyprland 0.56.2 and loaded in the tested session. The session reported an active plugin, matching version check, ready shaders, no configuration errors, and disabled native blur. The attached calendar panel was visually compared with the previous build on an empty workspace. The loader was exercised in the running session; a fresh login cycle has not yet been verified.
 
 ## Updates and maintenance
 
-This branch includes upstream `hyprland-0.56` through `7fc328064c63d9fbaaac8d8204eadf85dcdeae19` (v0.11.0). Follow the stable branch for the installed Hyprland minor version; upstream `main` may include changes intended for another compositor revision. The new optional lens-edge, focus-light, frost, and GPU-contour features are available, but the supplied desktop profile keeps its existing settings and optical treatment.
+This branch includes upstream `hyprland-0.57` through `dc00c628623e5e504b363e26dd489ee766d2fa12` (v1.1.1). The 0.57 port adapts the custom exterior rim, attached bar/panel join, and alpha filtering to explicit render contexts and the new window presentation API. Build against the headers installed for the running compositor; the upstream pin also supports the 0.57 release line. Follow the stable branch for that line rather than merging unrelated development-renderer changes from upstream `main`.
 
-When upgrading from the v0.10.0 local build, update the plugin-version guard in the desktop config and replace the loader along with the binary. Both now expect `0.11.0-optical-rim`. Keep the previous uniquely named binary and configuration backups until the new build has been verified.
+When upgrading from the v0.10.0 local build, update the plugin-version guard in the desktop config and replace the loader along with the binary. Both now expect `1.1.1-optical-rim`. Keep the previous uniquely named binary and configuration backups until the new build has been verified.
 
 | Update | What to do |
 | --- | --- |
@@ -427,7 +429,7 @@ Keep the previously working binary until its replacement has been verified. Nati
 | Local effect disappears after a compositor update | Read the loader log. Rebuild for the new ABI rather than copying the old ABI value into the metadata file. |
 | `Paused (duplicate)` or the wrong plugin responds | Inspect `hyprctl -j plugin list`. Unload the extra binary by its exact path and avoid simultaneous startup loaders. |
 | Loader cannot unload the managed plugin | Check its installation path against `stock_path` in the loader. |
-| Borders return to a conventional appearance | Confirm the active version is `0.11.0-optical-rim`; stock-plugin fallback intentionally restores a normal border. |
+| Borders return to a conventional appearance | Confirm the active version is `1.1.1-optical-rim`; stock-plugin fallback intentionally restores a normal border. |
 | Panels look opaque or double-bordered | Check Noctalia's panel transparency and border settings, plus duplicate layer rules or presets. |
 | Some application backgrounds stay solid | This is expected for opaque applications. The plugin cannot recover separate background/text/video layers from a flattened opaque surface. |
 | Shader fixture cannot initialize EGL | Check Mesa surfaceless EGL support and the EGL/GLES development environment. This fixture uses software rendering, not the active desktop renderer. |
