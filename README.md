@@ -25,6 +25,17 @@ The visual direction is inspired by Liquid Glass. This project is independent of
 
 > **Build for your compositor.** This is a native Hyprland plugin, not a theme-only package. The supplied loader checks the recorded Hyprland ABI before loading the local binary. Matching headers and a fresh build are still required after compositor updates.
 
+## Maintainer and agent handoff
+
+Start with [AGENTS.md](AGENTS.md) when continuing this fork without the original conversation.
+
+| Guide | Contents |
+| --- | --- |
+| [Architecture and design record](docs/ARCHITECTURE.md) | Source map, window/layer pipelines, optical material, bar/dropdown joins, masks, GTK services, regression history |
+| [Maintainer runbook](docs/MAINTAINER.md) | Version/ABI inventory, build and checks, safe binary installation, loader state machine, update/port workflow, hyprpm repair, rollback |
+
+The complete English handoff uses **2026-11-15** as its reference date, distinguishes historical evidence from current-machine verification, and explains the boundaries with Noctalia, GTK, companion app patches, and dotfiles.
+
 ## Features
 
 | Detail | Behavior |
@@ -236,6 +247,8 @@ These highlights approximate glass; they do not render scene reflections. Their 
 ### Noctalia
 
 Merge the keys from [`config/noctalia-visual.toml`](config/noctalia-visual.toml) into the corresponding sections of your settings. **Do not replace the entire settings file with this snippet** or create duplicate TOML sections.
+
+This is a partial visual example retained from development, not an exact export of the current personal dotfiles profile. Radius and spacing preferences can differ; inspect the active settings before merging.
 
 The supplied look uses:
 
