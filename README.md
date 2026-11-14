@@ -7,7 +7,7 @@
 Refraction, soft highlights, and continuous panel contours — while opaque application content stays opaque.
 
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
-[![Hyprland: tested 0.57.0](https://img.shields.io/badge/Hyprland-tested%200.57.0-58c4dc)](#compatibility)
+[![Hyprland: tested 0.57.2](https://img.shields.io/badge/Hyprland-tested%200.57.2-58c4dc)](#compatibility)
 [![Noctalia: tested 5.2.1](https://img.shields.io/badge/Noctalia-tested%205.2.1-b99aff)](#compatibility)
 [![Status: experimental](https://img.shields.io/badge/status-experimental-e5b567)](#known-limitations)
 
@@ -48,7 +48,7 @@ The following describes the configuration tested during development, not a suppo
 | Component | Tested version / setup |
 | --- | --- |
 | Operating system | Manjaro Linux |
-| Hyprland | **0.57.0** |
+| Hyprland | **0.57.2** |
 | HyprGlass source baseline | **v1.1.1** |
 | Local plugin version string | `1.1.1-optical-rim` |
 | Noctalia | **5.2.1**, native shell |
@@ -56,6 +56,12 @@ The following describes the configuration tested during development, not a suppo
 | Attached-panel layout | Top bar with an attached dropdown |
 
 The local version string is used by both the configuration and loader. Build with the explicit version flag shown below; an arbitrary version string will not enable the supplied window-rim configuration.
+
+### hyprpm header updates
+
+On Hyprland 0.57, hyprpm installs its cache and headers through `sudo`, even when the application is invoked as a regular user. Run `hyprpm update` in an interactive terminal so it can authenticate. Do not invoke the whole manager as root, purge unrelated caches, or replace only the recorded ABI to suppress a mismatch.
+
+The Manjaro installation used here stores its managed cache under `/var/cache/hyprpm/<username>/`. Root ownership there is expected for this hyprpm release. A noninteractive update can fail to install headers and then continue reporting an old header version; inspect the update output before assuming that cloning/configuring succeeded end to end. Source: [hyprpm privilege helpers](https://github.com/hyprwm/Hyprland/blob/v0.57.2/hyprpm/src/helpers/Sys.cpp).
 
 ### Requirements
 
@@ -401,6 +407,8 @@ hyprctl hyprglass status
 hyprctl configerrors
 hyprctl getoption decoration:blur:enabled
 ```
+
+The 2026-11-15 rebuild targets the installed Hyprland 0.57.2 headers, Aquamarine 0.16.0, and Hyprgraphics 0.6.0. The custom version remains `1.1.1-optical-rim`; the recorded ABI and uniquely named binary distinguish this rebuild from the older 0.57.0 runtime. Always build from the current system headers rather than changing only the saved ABI value. The upstream stable branch has no newer source commits at the time of this rebuild.
 
 The v1.1.1 port was built against the installed Hyprland 0.57.0 headers and loaded into that compositor on 2026-11-04. The running plugin reported a matching version check, ready shaders, and windows/layers enabled, with no Hyprland configuration errors. All 16 glass shader variants and five auxiliary shaders compiled; the offscreen relief fixture retained 1,482 lit pixels and zero added shadow pixels. This port preserves the previous profile's 0.60 application blur and 0.85 shell blur. A fresh login/reboot and visual comparison across all monitors remain unverified.
 
