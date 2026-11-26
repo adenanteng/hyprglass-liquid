@@ -104,8 +104,8 @@ The exact current values are in `config/hyprglass.lua`; do not infer them from h
 
 | Preset | Purpose | Important current values |
 | --- | --- | --- |
-| `tahoe-window` | Default application material, inherits shell defaults | Blur 0.60; edge 0.028; refraction 1.25; flow 1.0; spread 0.25; lens 0.24; Fresnel 0.45; specular 0.60; bevel strength 0.40 / size 1.5 / shadow 0 / tint 1 |
-| `liquid-shell` | Floating panels, notifications, OSD, switcher | Blur 0.85 / one iteration; edge 0.055; refraction 1.35; lens 0.24; aberration 0.06; bevel size 3.5; no added bevel shadow |
+| `tahoe-window` | Default application material, inherits shell defaults | Blur 1.00; edge 0.028; refraction 1.25; flow 1.0; spread 0.25; lens 0.24; Fresnel 0.45; specular 0.60; bevel strength 0.40 / size 1.5 / shadow 0 / tint 1 |
+| `liquid-shell` | Floating panels, notifications, OSD, switcher | Blur 1.20 / two iterations; edge 0.055; refraction 1.35; lens 0.24; aberration 0.06; bevel size 3.5; no added bevel shadow |
 | `liquid-dock` | Smaller dock geometry | Inherits shell; shoulder 2.5; refraction 1.2 |
 | `liquid-attached` | Bar and attached dropdown | Inherits shell; xray false |
 | `tahoe` | Retained alternative preset | Not the profile's default application or shell assignment |

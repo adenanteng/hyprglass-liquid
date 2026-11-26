@@ -25,7 +25,7 @@
 | Running/header Hyprland | 0.57.2, commit `11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947` |
 | Dependencies observed | Aquamarine 0.16.0, Hyprgraphics 0.6.0, Hyprutils 0.14.3, Hyprlang 0.6.8 |
 | Custom plugin label | `1.1.1-optical-rim` |
-| Appearance | Application blur 0.60; shell blur 0.85; foreground opacity unchanged |
+| Appearance | Application blur 1.00; shell blur 1.20 (two iterations); foreground opacity unchanged |
 | Native Hyprland blur | Disabled globally and for the relevant Noctalia layers |
 | Desktop configuration | Lua; full daily profile is maintained separately in `adenanteng/dotfiles` |
 
