@@ -25,6 +25,18 @@ The visual direction is inspired by Liquid Glass. This project is independent of
 
 > **Build for your compositor.** This is a native Hyprland plugin, not a theme-only package. The supplied loader checks the recorded Hyprland ABI before loading the local binary. Matching headers and a fresh build are still required after compositor updates.
 
+## See it in action
+
+<p align="center">
+  <img src="assets/desktop.webp" alt="Hyprland desktop with glass rims on PyCharm, Antigravity, and kitty, plus a glass Noctalia bar and dock over an animated wallpaper" width="100%">
+</p>
+
+<p align="center">
+  <img src="assets/desktop-demo.webp" alt="Glass windows moving over a live video wallpaper; rims and blur follow the backdrop in real time" width="100%">
+</p>
+
+<p align="center"><sub>Hyprland 0.57.2, Noctalia bar and dock, live video wallpaper. The apps' transparent backgrounds come from <a href="https://github.com/adenanteng/jetbrains-liquid">jetbrains-liquid</a>, <a href="https://github.com/adenanteng/antigravity-liquid">antigravity-liquid</a>, and kitty's own <code>background_opacity</code>. <a href="assets/desktop-demo.mp4">Full-quality MP4</a>.</sub></p>
+
 ## Maintainer and agent handoff
 
 Start with [AGENTS.md](AGENTS.md) when continuing this fork without the original conversation.
